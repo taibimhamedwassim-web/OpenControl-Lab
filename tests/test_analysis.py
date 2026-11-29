@@ -1,4 +1,4 @@
-
+from main import analyze_system, analyze_bode
 import numpy as np
 import pytest
 
@@ -56,3 +56,17 @@ def test_invalid_denominator():
             den=[0, 1],
             show_plot=False
         )
+
+from main import analyze_bode
+
+
+def test_bode_analysis():
+    result = analyze_bode(
+        num=[1],
+        den=[1, 3, 2],
+        show_plot=False
+    )
+
+    assert len(result["frequency"]) > 0
+    assert len(result["magnitude"]) > 0
+    assert len(result["phase"]) > 0

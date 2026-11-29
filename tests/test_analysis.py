@@ -120,5 +120,39 @@ def test_mimo_analysis():
     assert result["n_outputs"] == 2
     assert result["responses"].shape == (2, 2, 1000)
 
+from main import analyze_controllability_observability
+
+
+def test_controllable_and_observable_system():
+    A = [[0, 1],
+         [0, 0]]
+
+    B = [[0],
+         [1]]
+
+    C = [[1, 0]]
+
+    result = analyze_controllability_observability(A, B, C)
+
+    assert result["controllable"] is True
+    assert result["observable"] is True
+    assert result["controllability_rank"] == 2
+    assert result["observability_rank"] == 2
+
+
+def test_uncontrollable_system():
+    A = [[-1, 0],
+         [0, -2]]
+
+    B = [[1],
+         [0]]
+
+    C = [[1, 0]]
+
+    result = analyze_controllability_observability(A, B, C)
+
+    assert result["controllable"] is False
+    assert result["observable"] is False
+
 
 

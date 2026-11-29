@@ -8,7 +8,14 @@ from main import analyze_system, analyze_bode, analyze_stability_margins
 
 from main import analyze_system
 
-
+from main import (
+    analyze_system,
+    analyze_bode,
+    analyze_stability_margins,
+    analyze_time_response,
+    analyze_mimo,
+    analyze_controllability_observability
+)
 def test_stable_system():
     result = analyze_system(
         num=[1],

@@ -2,7 +2,7 @@ from main import analyze_system, analyze_bode
 import numpy as np
 import pytest
 from main import analyze_time_response
-
+from main import analyze_mimo
 
 from main import analyze_system, analyze_bode, analyze_stability_margins
 
@@ -96,6 +96,29 @@ def test_time_response():
     assert len(result["step_response"]) > 0
     assert len(result["impulse_response"]) > 0
     assert result["settling_time"] >= 0
+
+def test_mimo_analysis():
+    A = [[-1, 0],
+         [0, -2]]
+
+    B = [[1, 0],
+         [0, 1]]
+
+    C = [[1, 0],
+         [0, 1]]
+
+    D = [[0, 0],
+         [0, 0]]
+
+    result = analyze_mimo(
+        A, B, C, D,
+        show_plot=False
+    )
+
+    assert result["stable"] is True
+    assert result["n_inputs"] == 2
+    assert result["n_outputs"] == 2
+    assert result["responses"].shape == (2, 2, 1000)
 
 
 

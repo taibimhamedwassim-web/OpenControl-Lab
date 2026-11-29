@@ -4,27 +4,27 @@ import matplotlib.pyplot as plt
 from scipy import signal
 import control
 
+
+# ============================================================
+# 1. Transfer function analysis
+# ============================================================
+
 def analyze_system(num, den, show_plot=True):
-    """
-    Analyze a continuous-time linear system.
+    """Analyze poles, zeros and asymptotic stability."""
 
-    Parameters:
-        num: Numerator coefficients.
-        den: Denominator coefficients.
-        show_plot: Display the step response plot if True.
+    den = np.asarray(den, dtype=float)
+    num = np.asarray(num, dtype=float)
 
-    Returns:
-        Dictionary containing poles, zeros and stability.
-    """
+    if den.ndim != 1 or len(den) == 0 or den[0] == 0:
+        raise ValueError("Invalid denominator.")
 
-    if not den or den[0] == 0:
-        raise ValueError("The denominator must have a non-zero leading coefficient.")
+    if num.ndim != 1 or len(num) == 0:
+        raise ValueError("Invalid numerator.")
 
     system = signal.TransferFunction(num, den)
 
     poles = np.roots(den)
     zeros = np.roots(num)
-
     stable = bool(np.all(np.real(poles) < 0))
 
     time, response = signal.step(system)
@@ -49,81 +49,74 @@ def analyze_system(num, den, show_plot=True):
     }
 
 
-if __name__ == "__main__":
-    # Example: G(s) = 1 / (s^2 + 3s + 2)
-    result = analyze_system(
-        num=[1],
-        den=[1, 3, 2]
-    )
+# ============================================================
+# 2. Bode analysis
+# ============================================================
 
-    print("=== OpenControl Lab ===")
-    print("Poles:", result["poles"])
-    print("Zeros:", result["zeros"])
-    print("Stable:", result["stable"])
-
-
-def analyze_stability_margins(num, den):
-    """
-    Calculate gain margin, phase margin and crossover frequencies.
-    """
-
-    system = control.TransferFunction(num, den)
-
-    gain_margin, phase_margin, phase_cross_freq, gain_cross_freq = (
-        control.margin(system)
-    )
-
-    if np.isinf(gain_margin):
-        gain_margin_db = np.inf
-    elif gain_margin == 0:
-        gain_margin_db = -np.inf
-    else:
-        gain_margin_db = 20 * np.log10(gain_margin)
-
-    return {
-        "gain_margin_db": gain_margin_db,
-        "phase_margin_deg": phase_margin,
-        "gain_crossover_frequency": gain_cross_freq,
-        "phase_crossover_frequency": phase_cross_freq
-    }
-
-
-def analyze_stability_margins(num, den):
-    """
-    Calculate gain margin, phase margin and crossover frequencies.
-
-    Returns:
-        Dictionary containing:
-        - gain_margin_db
-        - phase_margin_deg
-        - gain_crossover_frequency
-        - phase_crossover_frequency
-    """
+def analyze_bode(num, den, show_plot=True):
+    """Compute and plot the Bode diagram."""
 
     system = signal.TransferFunction(num, den)
 
-    gain_margin, phase_margin, phase_cross_freq, gain_cross_freq = (
-        signal.margin(system)
-    )
+    frequency, magnitude, phase = signal.bode(system)
 
-    if np.isinf(gain_margin):
-        gain_margin_db = np.inf
-    elif gain_margin == 0:
-        gain_margin_db = -np.inf
-    else:
-        gain_margin_db = 20 * np.log10(gain_margin)
+    if show_plot:
+        plt.figure(figsize=(9, 7))
+
+        plt.subplot(2, 1, 1)
+        plt.semilogx(frequency, magnitude)
+        plt.ylabel("Magnitude (dB)")
+        plt.title("Bode Diagram")
+        plt.grid(True, which="both")
+
+        plt.subplot(2, 1, 2)
+        plt.semilogx(frequency, phase)
+        plt.xlabel("Frequency (rad/s)")
+        plt.ylabel("Phase (degrees)")
+        plt.grid(True, which="both")
+
+        plt.tight_layout()
+        plt.show()
 
     return {
-        "gain_margin_db": gain_margin_db,
-        "phase_margin_deg": phase_margin,
-        "gain_crossover_frequency": gain_cross_freq,
-        "phase_crossover_frequency": phase_cross_freq
+        "frequency": frequency,
+        "magnitude": magnitude,
+        "phase": phase
     }
 
+
+# ============================================================
+# 3. Stability margins
+# ============================================================
+
+def analyze_stability_margins(num, den):
+    """Calculate gain margin and phase margin."""
+
+    system = control.TransferFunction(num, den)
+
+    gm, pm, wcg, wcp = control.margin(system)
+
+    if np.isinf(gm):
+        gm_db = np.inf
+    elif gm == 0:
+        gm_db = -np.inf
+    else:
+        gm_db = 20 * np.log10(gm)
+
+    return {
+        "gain_margin_db": gm_db,
+        "phase_margin_deg": pm,
+        "gain_crossover_frequency": wcp,
+        "phase_crossover_frequency": wcg
+    }
+
+
+# ============================================================
+# 4. Time response analysis
+# ============================================================
+
 def analyze_time_response(num, den, show_plot=True):
-    """
-    Analyze the time response of a continuous-time system.
-    """
+    """Analyze step and impulse responses."""
 
     system = signal.TransferFunction(num, den)
 
@@ -138,17 +131,20 @@ def analyze_time_response(num, den, show_plot=True):
             (np.max(step_response) - final_value)
             / abs(final_value) * 100
         )
+
         tolerance = 0.02 * abs(final_value)
-        settling_indices = np.where(
+
+        outside = np.where(
             np.abs(step_response - final_value) > tolerance
         )[0]
 
-        settling_time = (
-            time_step[settling_indices[-1] + 1]
-            if len(settling_indices) > 0
-            and settling_indices[-1] + 1 < len(time_step)
-            else (0 if len(settling_indices) == 0 else np.inf)
-        )
+        if len(outside) == 0:
+            settling_time = 0.0
+        elif outside[-1] + 1 < len(time_step):
+            settling_time = time_step[outside[-1] + 1]
+        else:
+            settling_time = np.inf
+
     else:
         overshoot = np.nan
         settling_time = np.nan
@@ -181,29 +177,28 @@ def analyze_time_response(num, den, show_plot=True):
         "settling_time": settling_time
     }
 
-def analyze_mimo(A, B, C, D, time=None, show_plot=True):
-    """
-    Analyze a continuous-time MIMO state-space system.
 
-    Model:
-        dx/dt = A*x + B*u
-        y     = C*x + D*u
-    """
+# ============================================================
+# 5. MIMO system analysis
+# ============================================================
+
+def analyze_mimo(A, B, C, D, time=None, show_plot=True):
+    """Analyze a continuous-time MIMO state-space system."""
 
     A = np.asarray(A, dtype=float)
     B = np.asarray(B, dtype=float)
     C = np.asarray(C, dtype=float)
     D = np.asarray(D, dtype=float)
 
-    if A.ndim != 2 or A.shape[0] != A.shape[1]:
-        raise ValueError("A must be a square matrix.")
+    if A.ndim != 2 or A.shape[0] != A.shape[1] or A.shape[0] == 0:
+        raise ValueError("A must be a non-empty square matrix.")
 
     n_states = A.shape[0]
 
-    if B.ndim != 2 or B.shape[0] != n_states:
+    if B.ndim != 2 or B.shape[0] != n_states or B.shape[1] == 0:
         raise ValueError("Invalid dimensions for B.")
 
-    if C.ndim != 2 or C.shape[1] != n_states:
+    if C.ndim != 2 or C.shape[1] != n_states or C.shape[0] == 0:
         raise ValueError("Invalid dimensions for C.")
 
     n_inputs = B.shape[1]
@@ -211,6 +206,9 @@ def analyze_mimo(A, B, C, D, time=None, show_plot=True):
 
     if D.shape != (n_outputs, n_inputs):
         raise ValueError("Invalid dimensions for D.")
+
+    if not all(np.all(np.isfinite(M)) for M in (A, B, C, D)):
+        raise ValueError("Matrices must contain finite values.")
 
     system = signal.StateSpace(A, B, C, D)
 
@@ -222,28 +220,31 @@ def analyze_mimo(A, B, C, D, time=None, show_plot=True):
     else:
         time = np.asarray(time, dtype=float)
 
-    if time.ndim != 1 or len(time) < 2:
-        raise ValueError("Time must contain at least two points.")
-
-    if not np.all(np.isfinite(time)) or np.any(np.diff(time) <= 0):
+    if (
+        time.ndim != 1
+        or len(time) < 2
+        or not np.all(np.isfinite(time))
+        or np.any(np.diff(time) <= 0)
+    ):
         raise ValueError("Time must be finite and strictly increasing.")
 
     responses = np.zeros((n_inputs, n_outputs, len(time)))
 
-    for input_index in range(n_inputs):
+    for j in range(n_inputs):
         u = np.zeros((len(time), n_inputs))
-        u[:, input_index] = 1.0
+        u[:, j] = 1.0
 
         _, y, _ = signal.lsim(system, U=u, T=time)
 
         if n_outputs == 1:
             y = y.reshape(-1, 1)
 
-        responses[input_index] = y.T
+        responses[j] = y.T
 
     if show_plot:
         fig, axes = plt.subplots(
-            n_outputs, n_inputs,
+            n_outputs,
+            n_inputs,
             figsize=(5 * n_inputs, 3 * n_outputs),
             squeeze=False
         )
@@ -251,7 +252,9 @@ def analyze_mimo(A, B, C, D, time=None, show_plot=True):
         for i in range(n_outputs):
             for j in range(n_inputs):
                 axes[i, j].plot(time, responses[j, i])
-                axes[i, j].set_title(f"Input u{j+1} → Output y{i+1}")
+                axes[i, j].set_title(
+                    f"Input u{j+1} -> Output y{i+1}"
+                )
                 axes[i, j].set_xlabel("Time (seconds)")
                 axes[i, j].set_ylabel("Output")
                 axes[i, j].grid(True)
@@ -268,53 +271,49 @@ def analyze_mimo(A, B, C, D, time=None, show_plot=True):
         "responses": responses
     }
 
-def analyze_controllability_observability(A, B, C):
-    """
-    Analyze controllability and observability of a linear system.
 
-    State-space model:
-        dx/dt = A*x + B*u
-        y     = C*x + D*u
-    """
+# ============================================================
+# 6. Controllability and observability
+# ============================================================
+
+def analyze_controllability_observability(A, B, C):
+    """Analyze controllability and observability."""
 
     A = np.asarray(A, dtype=float)
     B = np.asarray(B, dtype=float)
     C = np.asarray(C, dtype=float)
 
-    if A.ndim != 2 or A.shape[0] != A.shape[1]:
-        raise ValueError("A must be a square matrix.")
+    if A.ndim != 2 or A.shape[0] != A.shape[1] or A.shape[0] == 0:
+        raise ValueError("A must be a non-empty square matrix.")
 
     n = A.shape[0]
 
-    if B.ndim != 2 or B.shape[0] != n:
+    if B.ndim != 2 or B.shape[0] != n or B.shape[1] == 0:
         raise ValueError("Invalid dimensions for B.")
 
-    if C.ndim != 2 or C.shape[1] != n:
+    if C.ndim != 2 or C.shape[1] != n or C.shape[0] == 0:
         raise ValueError("Invalid dimensions for C.")
 
     if not all(np.all(np.isfinite(M)) for M in (A, B, C)):
         raise ValueError("Matrices must contain finite values.")
 
-    # Controllability matrix
-    controllability_matrix = B.copy()
-    power = np.eye(n)
-
-    blocks = []
-    for _ in range(n):
-        blocks.append(power @ B)
-        power = power @ A
-
-    controllability_matrix = np.hstack(blocks)
-
-    # Observability matrix
-    blocks = []
+    controllability_blocks = []
     power = np.eye(n)
 
     for _ in range(n):
-        blocks.append(C @ power)
+        controllability_blocks.append(power @ B)
         power = power @ A
 
-    observability_matrix = np.vstack(blocks)
+    controllability_matrix = np.hstack(controllability_blocks)
+
+    observability_blocks = []
+    power = np.eye(n)
+
+    for _ in range(n):
+        observability_blocks.append(C @ power)
+        power = power @ A
+
+    observability_matrix = np.vstack(observability_blocks)
 
     controllability_rank = np.linalg.matrix_rank(
         controllability_matrix
@@ -334,3 +333,18 @@ def analyze_controllability_observability(A, B, C):
     }
 
 
+# ============================================================
+# Example
+# ============================================================
+
+if __name__ == "__main__":
+
+    result = analyze_system(
+        num=[1],
+        den=[1, 3, 2]
+    )
+
+    print("=== OpenControl Lab ===")
+    print("Poles:", result["poles"])
+    print("Zeros:", result["zeros"])
+    print("Stable:", result["stable"])

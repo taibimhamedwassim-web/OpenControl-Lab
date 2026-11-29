@@ -195,4 +195,91 @@ def analyze_time_response(num, den, show_plot=True):
         "settling_time": settling_time
     }
 
+def analyze_mimo(A, B, C, D, time=None, show_plot=True):
+    """
+    Analyze a continuous-time MIMO state-space system.
+
+    Model:
+        dx/dt = A*x + B*u
+        y     = C*x + D*u
+    """
+
+    A = np.asarray(A, dtype=float)
+    B = np.asarray(B, dtype=float)
+    C = np.asarray(C, dtype=float)
+    D = np.asarray(D, dtype=float)
+
+    if A.ndim != 2 or A.shape[0] != A.shape[1]:
+        raise ValueError("A must be a square matrix.")
+
+    n_states = A.shape[0]
+
+    if B.ndim != 2 or B.shape[0] != n_states:
+        raise ValueError("Invalid dimensions for B.")
+
+    if C.ndim != 2 or C.shape[1] != n_states:
+        raise ValueError("Invalid dimensions for C.")
+
+    n_inputs = B.shape[1]
+    n_outputs = C.shape[0]
+
+    if D.shape != (n_outputs, n_inputs):
+        raise ValueError("Invalid dimensions for D.")
+
+    system = signal.StateSpace(A, B, C, D)
+
+    eigenvalues = np.linalg.eigvals(A)
+    stable = bool(np.all(np.real(eigenvalues) < 0))
+
+    if time is None:
+        time = np.linspace(0, 10, 1000)
+    else:
+        time = np.asarray(time, dtype=float)
+
+    if time.ndim != 1 or len(time) < 2:
+        raise ValueError("Time must contain at least two points.")
+
+    if not np.all(np.isfinite(time)) or np.any(np.diff(time) <= 0):
+        raise ValueError("Time must be finite and strictly increasing.")
+
+    responses = np.zeros((n_inputs, n_outputs, len(time)))
+
+    for input_index in range(n_inputs):
+        u = np.zeros((len(time), n_inputs))
+        u[:, input_index] = 1.0
+
+        _, y, _ = signal.lsim(system, U=u, T=time)
+
+        if n_outputs == 1:
+            y = y.reshape(-1, 1)
+
+        responses[input_index] = y.T
+
+    if show_plot:
+        fig, axes = plt.subplots(
+            n_outputs, n_inputs,
+            figsize=(5 * n_inputs, 3 * n_outputs),
+            squeeze=False
+        )
+
+        for i in range(n_outputs):
+            for j in range(n_inputs):
+                axes[i, j].plot(time, responses[j, i])
+                axes[i, j].set_title(f"Input u{j+1} → Output y{i+1}")
+                axes[i, j].set_xlabel("Time (seconds)")
+                axes[i, j].set_ylabel("Output")
+                axes[i, j].grid(True)
+
+        plt.tight_layout()
+        plt.show()
+
+    return {
+        "eigenvalues": eigenvalues,
+        "stable": stable,
+        "n_inputs": n_inputs,
+        "n_outputs": n_outputs,
+        "time": time,
+        "responses": responses
+    }
+
 

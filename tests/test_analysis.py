@@ -1,6 +1,9 @@
 from main import analyze_system, analyze_bode
 import numpy as np
 import pytest
+from main import analyze_time_response
+
+
 from main import analyze_system, analyze_bode, analyze_stability_margins
 
 from main import analyze_system
@@ -82,6 +85,17 @@ def test_stability_margins():
     assert "phase_margin_deg" in result
     assert "gain_crossover_frequency" in result
     assert "phase_crossover_frequency" in result
+
+def test_time_response():
+    result = analyze_time_response(
+        num=[1],
+        den=[1, 3, 2],
+        show_plot=False
+    )
+
+    assert len(result["step_response"]) > 0
+    assert len(result["impulse_response"]) > 0
+    assert result["settling_time"] >= 0
 
 
 

@@ -60,3 +60,44 @@ if __name__ == "__main__":
     print("Poles:", result["poles"])
     print("Zeros:", result["zeros"])
     print("Stable:", result["stable"])
+
+def analyze_bode(num, den, show_plot=True):
+    """
+    Compute and plot the Bode diagram of a continuous-time system.
+
+    Parameters:
+        num: Numerator coefficients.
+        den: Denominator coefficients.
+        show_plot: Display the Bode diagram if True.
+
+    Returns:
+        Dictionary containing frequencies, magnitude and phase.
+    """
+
+    system = signal.TransferFunction(num, den)
+
+    frequency, magnitude, phase = signal.bode(system)
+
+    if show_plot:
+        plt.figure(figsize=(9, 7))
+
+        plt.subplot(2, 1, 1)
+        plt.semilogx(frequency, magnitude)
+        plt.ylabel("Magnitude (dB)")
+        plt.title("Bode Diagram")
+        plt.grid(True, which="both")
+
+        plt.subplot(2, 1, 2)
+        plt.semilogx(frequency, phase)
+        plt.xlabel("Frequency (rad/s)")
+        plt.ylabel("Phase (degrees)")
+        plt.grid(True, which="both")
+
+        plt.tight_layout()
+        plt.show()
+
+    return {
+        "frequency": frequency,
+        "magnitude": magnitude,
+        "phase": phase
+    }

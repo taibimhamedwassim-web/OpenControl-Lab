@@ -2,7 +2,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy import signal
-
+import control
 
 def analyze_system(num, den, show_plot=True):
     """

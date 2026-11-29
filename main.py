@@ -101,3 +101,35 @@ def analyze_bode(num, den, show_plot=True):
         "magnitude": magnitude,
         "phase": phase
     }
+
+def analyze_stability_margins(num, den):
+    """
+    Calculate gain margin, phase margin and crossover frequencies.
+
+    Returns:
+        Dictionary containing:
+        - gain_margin_db
+        - phase_margin_deg
+        - gain_crossover_frequency
+        - phase_crossover_frequency
+    """
+
+    system = signal.TransferFunction(num, den)
+
+    gain_margin, phase_margin, phase_cross_freq, gain_cross_freq = (
+        signal.margin(system)
+    )
+
+    if np.isinf(gain_margin):
+        gain_margin_db = np.inf
+    elif gain_margin == 0:
+        gain_margin_db = -np.inf
+    else:
+        gain_margin_db = 20 * np.log10(gain_margin)
+
+    return {
+        "gain_margin_db": gain_margin_db,
+        "phase_margin_deg": phase_margin,
+        "gain_crossover_frequency": gain_cross_freq,
+        "phase_crossover_frequency": phase_cross_freq
+    }

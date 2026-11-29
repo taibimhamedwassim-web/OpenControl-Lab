@@ -1,6 +1,7 @@
 from main import analyze_system, analyze_bode
 import numpy as np
 import pytest
+from main import analyze_system, analyze_bode, analyze_stability_margins
 
 from main import analyze_system
 
@@ -70,3 +71,17 @@ def test_bode_analysis():
     assert len(result["frequency"]) > 0
     assert len(result["magnitude"]) > 0
     assert len(result["phase"]) > 0
+
+def test_stability_margins():
+    result = analyze_stability_margins(
+        num=[1],
+        den=[1, 3, 2]
+    )
+
+    assert "gain_margin_db" in result
+    assert "phase_margin_deg" in result
+    assert "gain_crossover_frequency" in result
+    assert "phase_crossover_frequency" in result
+
+
+

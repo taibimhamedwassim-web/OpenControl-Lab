@@ -133,3 +133,66 @@ def analyze_stability_margins(num, den):
         "gain_crossover_frequency": gain_cross_freq,
         "phase_crossover_frequency": phase_cross_freq
     }
+
+def analyze_time_response(num, den, show_plot=True):
+    """
+    Analyze the time response of a continuous-time system.
+    """
+
+    system = signal.TransferFunction(num, den)
+
+    time_step, step_response = signal.step(system)
+    time_impulse, impulse_response = signal.impulse(system)
+
+    final_value = step_response[-1]
+
+    if abs(final_value) > 1e-12:
+        overshoot = max(
+            0,
+            (np.max(step_response) - final_value)
+            / abs(final_value) * 100
+        )
+        tolerance = 0.02 * abs(final_value)
+        settling_indices = np.where(
+            np.abs(step_response - final_value) > tolerance
+        )[0]
+
+        settling_time = (
+            time_step[settling_indices[-1] + 1]
+            if len(settling_indices) > 0
+            and settling_indices[-1] + 1 < len(time_step)
+            else (0 if len(settling_indices) == 0 else np.inf)
+        )
+    else:
+        overshoot = np.nan
+        settling_time = np.nan
+
+    if show_plot:
+        plt.figure(figsize=(9, 6))
+
+        plt.subplot(2, 1, 1)
+        plt.plot(time_step, step_response)
+        plt.title("Step Response")
+        plt.ylabel("Output")
+        plt.grid(True)
+
+        plt.subplot(2, 1, 2)
+        plt.plot(time_impulse, impulse_response)
+        plt.title("Impulse Response")
+        plt.xlabel("Time (seconds)")
+        plt.ylabel("Output")
+        plt.grid(True)
+
+        plt.tight_layout()
+        plt.show()
+
+    return {
+        "time": time_step,
+        "step_response": step_response,
+        "impulse_time": time_impulse,
+        "impulse_response": impulse_response,
+        "overshoot_percent": overshoot,
+        "settling_time": settling_time
+    }
+
+

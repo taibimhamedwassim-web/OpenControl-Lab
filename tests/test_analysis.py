@@ -1,0 +1,58 @@
+
+import numpy as np
+import pytest
+
+from main import analyze_system
+
+
+def test_stable_system():
+    result = analyze_system(
+        num=[1],
+        den=[1, 3, 2],
+        show_plot=False
+    )
+
+    assert result["stable"] is True
+
+
+def test_unstable_system():
+    result = analyze_system(
+        num=[1],
+        den=[1, -1],
+        show_plot=False
+    )
+
+    assert result["stable"] is False
+
+
+def test_poles():
+    result = analyze_system(
+        num=[1],
+        den=[1, 3, 2],
+        show_plot=False
+    )
+
+    assert np.allclose(
+        np.sort(result["poles"]),
+        [-2, -1]
+    )
+
+
+def test_step_response():
+    result = analyze_system(
+        num=[1],
+        den=[1, 3, 2],
+        show_plot=False
+    )
+
+    assert len(result["time"]) > 0
+    assert len(result["response"]) > 0
+
+
+def test_invalid_denominator():
+    with pytest.raises(ValueError):
+        analyze_system(
+            num=[1],
+            den=[0, 1],
+            show_plot=False
+        )

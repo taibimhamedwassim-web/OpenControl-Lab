@@ -61,46 +61,32 @@ if __name__ == "__main__":
     print("Zeros:", result["zeros"])
     print("Stable:", result["stable"])
 
-def analyze_bode(num, den, show_plot=True):
+
+def analyze_stability_margins(num, den):
     """
-    Compute and plot the Bode diagram of a continuous-time system.
-
-    Parameters:
-        num: Numerator coefficients.
-        den: Denominator coefficients.
-        show_plot: Display the Bode diagram if True.
-
-    Returns:
-        Dictionary containing frequencies, magnitude and phase.
+    Calculate gain margin, phase margin and crossover frequencies.
     """
 
-    system = signal.TransferFunction(num, den)
+    system = control.TransferFunction(num, den)
 
-    frequency, magnitude, phase = signal.bode(system)
+    gain_margin, phase_margin, phase_cross_freq, gain_cross_freq = (
+        control.margin(system)
+    )
 
-    if show_plot:
-        plt.figure(figsize=(9, 7))
-
-        plt.subplot(2, 1, 1)
-        plt.semilogx(frequency, magnitude)
-        plt.ylabel("Magnitude (dB)")
-        plt.title("Bode Diagram")
-        plt.grid(True, which="both")
-
-        plt.subplot(2, 1, 2)
-        plt.semilogx(frequency, phase)
-        plt.xlabel("Frequency (rad/s)")
-        plt.ylabel("Phase (degrees)")
-        plt.grid(True, which="both")
-
-        plt.tight_layout()
-        plt.show()
+    if np.isinf(gain_margin):
+        gain_margin_db = np.inf
+    elif gain_margin == 0:
+        gain_margin_db = -np.inf
+    else:
+        gain_margin_db = 20 * np.log10(gain_margin)
 
     return {
-        "frequency": frequency,
-        "magnitude": magnitude,
-        "phase": phase
+        "gain_margin_db": gain_margin_db,
+        "phase_margin_deg": phase_margin,
+        "gain_crossover_frequency": gain_cross_freq,
+        "phase_crossover_frequency": phase_cross_freq
     }
+
 
 def analyze_stability_margins(num, den):
     """

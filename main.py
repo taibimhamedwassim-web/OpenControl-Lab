@@ -282,4 +282,69 @@ def analyze_mimo(A, B, C, D, time=None, show_plot=True):
         "responses": responses
     }
 
+def analyze_controllability_observability(A, B, C):
+    """
+    Analyze controllability and observability of a linear system.
+
+    State-space model:
+        dx/dt = A*x + B*u
+        y     = C*x + D*u
+    """
+
+    A = np.asarray(A, dtype=float)
+    B = np.asarray(B, dtype=float)
+    C = np.asarray(C, dtype=float)
+
+    if A.ndim != 2 or A.shape[0] != A.shape[1]:
+        raise ValueError("A must be a square matrix.")
+
+    n = A.shape[0]
+
+    if B.ndim != 2 or B.shape[0] != n:
+        raise ValueError("Invalid dimensions for B.")
+
+    if C.ndim != 2 or C.shape[1] != n:
+        raise ValueError("Invalid dimensions for C.")
+
+    if not all(np.all(np.isfinite(M)) for M in (A, B, C)):
+        raise ValueError("Matrices must contain finite values.")
+
+    # Controllability matrix
+    controllability_matrix = B.copy()
+    power = np.eye(n)
+
+    blocks = []
+    for _ in range(n):
+        blocks.append(power @ B)
+        power = power @ A
+
+    controllability_matrix = np.hstack(blocks)
+
+    # Observability matrix
+    blocks = []
+    power = np.eye(n)
+
+    for _ in range(n):
+        blocks.append(C @ power)
+        power = power @ A
+
+    observability_matrix = np.vstack(blocks)
+
+    controllability_rank = np.linalg.matrix_rank(
+        controllability_matrix
+    )
+
+    observability_rank = np.linalg.matrix_rank(
+        observability_matrix
+    )
+
+    return {
+        "controllability_matrix": controllability_matrix,
+        "observability_matrix": observability_matrix,
+        "controllability_rank": controllability_rank,
+        "observability_rank": observability_rank,
+        "controllable": bool(controllability_rank == n),
+        "observable": bool(observability_rank == n)
+    }
+
 
